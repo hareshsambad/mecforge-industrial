@@ -30,15 +30,41 @@ Open `src/data/pistons.ts`. Each piston has a name, a short line, a description 
 
 Put them in `public/photos/` and add a `photos` list to the piston, as the 76 mm piston does.
 
-## Enquiries
+## The client panel
 
-The quote form opens WhatsApp with the message already written, so nothing needs setting up.
+The panel is at `/admin` on the website. Log in with the email and password set in Vercel.
 
-To also receive enquiries by email:
+- Every quote form sent on the website appears by itself. The list checks for new ones every 20 seconds.
+- Change the status in the list, or open a client and move the piston: New, Pending, Fulfilled, Shipped, Complete.
+- Edits save by themselves when you leave a box.
+- Use **Add client** for people who call or write on WhatsApp first. The website cannot see those by itself.
+- Days follow Indian time.
 
-1. Get a free access key from web3forms.com for the address that should receive them.
-2. In Vercel, open the project, then Settings, Environment Variables. Add `WEB3FORMS_ACCESS_KEY`.
-3. Redeploy. A "Send by email" button appears on the form.
+### How it is put together
+
+The website and the panel are one Vercel project. The backend in `backend/` (NestJS) is a second Vercel project with a Postgres database. The website passes `/api/...` to the backend.
+
+### Setting it up on Vercel (once)
+
+1. **Backend project.** Add New, Project, pick this GitHub repository again, name it `kriston-backend`, and set **Root Directory** to `backend`.
+2. **Database.** In that project open Storage, create a **Neon** Postgres database and connect it. This adds `DATABASE_URL` for you.
+3. **Login.** In that project, Settings, Environment Variables, add:
+   - `ADMIN_EMAIL`: the login email
+   - `ADMIN_PASSWORD`: 10 characters or more, not used anywhere else
+   - `SESSION_SECRET`: any random text of 32 characters or more
+4. Redeploy the backend. Opening its address should show `{"ok":true}`.
+5. **Connect the website.** In the website project add `API_URL` with the backend address, for example `https://kriston-backend.vercel.app`, and redeploy.
+
+Until step 5 is done, the quote form keeps working through WhatsApp only.
+
+To change the password, change `ADMIN_PASSWORD` in the backend project and redeploy. Everyone is logged out.
+
+### Running it on your own computer
+
+1. In `backend/`: `npm install`, copy `.env.example` to `.env`, fill in the first three values, then `npm run dev`. No database is needed; it keeps a local one in `backend/.data`.
+2. In the main folder: create `.env.local` with `API_URL=http://localhost:4000`, then `npm run dev`.
+
+`npm test` in `backend/` checks login, privacy, filters and saving.
 
 ## Your own domain
 

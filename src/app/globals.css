@@ -50,7 +50,8 @@ p { text-wrap: pretty; }
 .btn-white { background: #fff; color: var(--blue); }
 .btn-white:hover { background: var(--alu); }
 .btn-dark { background: var(--ink); color: #fff; }
-.btn-line { border-color: var(--alu-2); }
+.btn svg { flex: none; }
+.btn-line { border-color: var(--alu-2); background: #fff; }
 .btn-line:hover { border-color: var(--ink); }
 .btn-ghost { border-color: rgb(255 255 255 / .42); color: #fff; }
 .btn-ghost:hover { border-color: #fff; }
@@ -240,6 +241,10 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius
 .drawing marker path { fill: var(--blue); }
 .form-send { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding-top: .5rem; }
 .form-note { flex: 1 1 16rem; color: var(--soft); }
+
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.form-done { scroll-margin-top: calc(var(--head) + 1rem); display: grid; justify-items: start; gap: 1.25rem; padding: clamp(1.75rem, 5vw, 4rem); border-radius: 8px; background: #fff; }
+.form-done p { max-width: 46ch; font-size: 1.2rem; color: var(--soft); }
 
 /* footer */
 .foot { padding-block: 3rem; border-top: 1px solid var(--alu); }

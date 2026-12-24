@@ -8,7 +8,7 @@ export default function Page() {
     <section className="sec sec-alu sec-top">
       <div className="wrap quote">
         <div className="sec-head"><h1>Get a quote</h1><p>Fill in what you know. It is fine to leave the sizes empty.</p></div>
-        <Suspense><QuoteForm emailReady={Boolean(process.env.WEB3FORMS_ACCESS_KEY)} /></Suspense>
+        <Suspense><QuoteForm panelReady={Boolean(process.env.API_URL)} /></Suspense>
         <aside><ContactCard /></aside>
       </div>
     </section>

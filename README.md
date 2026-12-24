@@ -14,6 +14,8 @@ npm run build
 | `src/data/pistons.ts` | The piston range |
 | `scripts/piston-specs.mjs` | Dimensions of each 3D piston, in mm |
 | `src/lib/piston3d.ts` | 3D viewer: metal finish, cut-away, drag |
+| `src/app/admin/` | Client panel for enquiries and orders |
+| `backend/` | NestJS API and Postgres for the panel |
 | `src/components/Making.tsx` | The "metal to finished piston" scroll scene |
 
 `npm run models` rebuilds the 3D files (Node 22 or newer). `npm run stills` photographs them for the range page; it needs Chrome and the dev server running.

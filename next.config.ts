@@ -11,6 +11,11 @@ const config: NextConfig = {
       { source: "/quality", destination: "/about", permanent: false },
     ];
   },
+  /** /api/... on this site goes to the NestJS backend, so the login cookie stays on one address. */
+  async rewrites() {
+    const api = process.env.API_URL?.replace(/\/+$/, "");
+    return api ? [{ source: "/api/:path*", destination: `${api}/:path*` }] : [];
+  },
   async headers() {
     return [{ source: "/models/:f*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] }];
   },
