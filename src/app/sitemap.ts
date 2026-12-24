@@ -1,44 +1,6 @@
-import { MetadataRoute } from "next";
-
+import type { MetadataRoute } from "next";
+import { pistons } from "@/data/pistons";
+import { site } from "@/data/site";
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://mecforge.vercel.app";
-
-  return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/about`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/products`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/manufacturing`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/quality`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-  ];
+  return ["", "/pistons", "/about", "/quote", ...pistons.map((p) => `/pistons/${p.slug}`)].map((u) => ({ url: site.url + u }));
 }
