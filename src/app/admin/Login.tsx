@@ -20,9 +20,9 @@ export function Login({ onDone }: { onDone: () => void }) {
       try {
         const { PistonStage } = await import("@/lib/piston3d");
         if (off || !canvas.current) return;
-        const s = new PistonStage(canvas.current, { drag: "x", onDrag: () => { s.spin = 0; } });
+        const s = new PistonStage(canvas.current, { drag: "x", floor: { mirror: 0.34, shadow: 0.6 }, onDrag: () => { s.spin = 0; } });
         stage.current = s;
-        await s.load("k76");
+        await s.load("k102");
         if (off) return;
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) s.spin = 0.12;
         requestAnimationFrame(() => !off && setLive(true));
@@ -57,7 +57,7 @@ export function Login({ onDone }: { onDone: () => void }) {
       <div className="login-side">
         <div className="login-piston">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/pistons/k76-large.webp" alt="" width={1000} height={1000} className={live ? "is-gone" : ""} />
+          <img src="/pistons/k102-large.webp" alt="" width={1000} height={1000} className={live ? "is-gone" : ""} />
           <canvas ref={canvas} className={live ? "is-ready" : ""} aria-hidden="true" />
         </div>
       </div>
@@ -72,7 +72,7 @@ export function Login({ onDone }: { onDone: () => void }) {
           </span>
         </label>
         <p className="login-error" role="alert">{error}</p>
-        <button className="btn btn-red btn-big" disabled={busy}>{open ? "Opening" : busy ? "Checking" : "Log in"}</button>
+        <button className="btn btn-main btn-big" disabled={busy}>{open ? "Opening" : busy ? "Checking" : "Log in"}</button>
       </form>
     </main>
   );

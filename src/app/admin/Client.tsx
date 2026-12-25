@@ -131,8 +131,8 @@ export function Client({ lead, onClose, onExpired }: { lead: Lead | null; onClos
 
         <footer className="client-foot">
           <p className={note.bad ? "is-bad" : ""} role="status">{note.text}</p>
-          {!lead ? <button className="btn btn-red" disabled={busy}>Add client</button>
-            : sure ? <><button type="button" className="btn btn-line" onClick={() => setSure(false)}>Keep</button><button type="button" className="btn btn-red" onClick={remove} disabled={busy}>Delete for good</button></>
+          {!lead ? <button className="btn btn-main" disabled={busy}>Add client</button>
+            : sure ? <><button type="button" className="btn btn-line" onClick={() => setSure(false)}>Keep</button><button type="button" className="btn btn-main" onClick={remove} disabled={busy}>Delete for good</button></>
             : <button type="button" className="btn btn-line" onClick={() => setSure(true)}>Delete</button>}
         </footer>
       </form>

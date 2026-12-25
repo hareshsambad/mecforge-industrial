@@ -14,7 +14,7 @@ export default function Page() {
             <p>We do the melting, casting and machining ourselves. That means one team is responsible for your order from start to finish, and you can ask that team anything.</p>
             <p>We are a mid-size workshop. We can make {capacityText} pistons a month, so there is room for a large order. If something is not possible, or needs more time, we tell you before you order.</p>
           </div>
-          <Image className="about-photo" src="/photos/workshop-76-top.webp" alt="76 mm aluminium piston from above, in the workshop" width={1100} height={1375} sizes="(max-width: 860px) 100vw, 42vw" priority />
+          <Image className="about-photo" src="/photos/102-front.webp" alt="Finished 102 mm aluminium piston on the workshop bench" width={960} height={1200} sizes="(max-width: 860px) 100vw, 42vw" priority />
         </div>
       </section>
       <section className="sec sec-alu">

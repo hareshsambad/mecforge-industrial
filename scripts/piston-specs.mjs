@@ -5,13 +5,18 @@
  *   KH       crown to pin centre       pin   pin bore diameter
  *   grooves  [distance from crown, groove height, groove depth]
  *   fine     thin heat-dam grooves on the top land (same format)
- *   bowl     { type: 'cone' | 'omega' | 'round' | 'flat', r, depth }
+ *   ringGrooves  how many of the grooves carry a ring (the rest are lower oil grooves)
+ *   step     relieved band under the rings [distance from crown, height, depth]
+ *   drains   rows of oil holes [distance from crown, how many, radius, first angle]
+ *   bowl     { type: 'sphere' | 'cone' | 'omega' | 'round' | 'flat', r, depth }
  *   valves   [x, z, radius, depth] pockets in the crown
  *   window   flat recess beside the pin bore { x: from centre, w: half width, top: from crown }
  *   coat     graphite skirt { from, to: distances from crown, x: half width }
  *
- * k76 was measured from the workshop photos. The others were drawn from the
- * supplied product photos, so their sizes are representative, not final.
+ * k76 to k144 were measured from the workshop photos: the diameter is the client's
+ * figure and the rest was solved from the picture, so allow about 1 to 2 mm.
+ * k95 uses the same photos as k102, scaled to 95 mm.
+ * The others were drawn from product photos, so their sizes are representative.
  * After editing, run:  npm run models
  */
 export const specs = {
@@ -23,6 +28,51 @@ export const specs = {
     skirtChamfer: [32.8, 4, 0.5],
     bowl: { type: 'cone', r: 22, depth: 23 },
     drainNotch: true,
+  },
+  k80: {
+    D: 80, H: 106, KH: 63.7, pin: 28,
+    grooves: [[14.6, 2.5, 3.6], [22.3, 2.5, 3.6], [30, 2.7, 3.6], [83.2, 5.5, 3.4]],
+    ringGrooves: 3, step: [32.7, 4.1, 0.6],
+    bowl: { type: 'sphere', r: 25, depth: 20.5 },
+    valves: [[19, -8, 18.3, 1.5], [-19, -8, 18.3, 1.5]],
+    drains: [[35.4, 10, 1.3, 18], [85.9, 10, 1.4, 0]],
+  },
+  k85: {
+    D: 85, H: 103, KH: 60.5, pin: 28.5,
+    grooves: [[13.1, 2.6, 3.8], [19.6, 2.5, 3.8], [25.8, 2.7, 3.8], [79.6, 5.3, 3.6]],
+    ringGrooves: 3, step: [28.5, 3.7, 0.6],
+    bowl: { type: 'sphere', r: 25.2, depth: 20.5 },
+    valves: [[20.5, -8.5, 18, 1.6], [-20.5, -8.5, 18, 1.6]],
+    drains: [[31, 10, 1.4, 18], [82.3, 10, 1.4, 0]],
+  },
+  k87: {
+    D: 87.5, H: 104, KH: 61.8, pin: 28.5,
+    grooves: [[13.8, 2.5, 3.9], [20, 2.5, 3.9], [26.3, 2.7, 3.9], [82.1, 5.2, 3.7]],
+    ringGrooves: 3, step: [29.1, 3.9, 0.6],
+    bowl: { type: 'sphere', r: 26.8, depth: 21.5 },
+    valves: [[23, -8.5, 18.1, 1.6], [-23, -8.5, 18.1, 1.6]],
+    drains: [[31.8, 10, 1.4, 18], [84.7, 10, 1.4, 0]],
+  },
+  k95: {
+    D: 95, H: 106.5, KH: 60.5, pin: 31,
+    grooves: [[15.8, 2.6, 4.1], [21.6, 2.6, 4.1], [27.4, 2.6, 4.1], [33, 4.5, 4.3], [83.9, 5, 3.8]],
+    ringGrooves: 4, step: [37.5, 3.2, 0.7],
+    bowl: { type: 'sphere', r: 28.7, depth: 23 },
+    drains: [[35.4, 10, 1.4, 18], [40, 10, 1.4, 0], [86.4, 10, 1.4, 18]],
+  },
+  k102: {
+    D: 102, H: 114.5, KH: 65, pin: 33,
+    grooves: [[17, 2.8, 4.4], [23.2, 2.8, 4.4], [29.4, 2.8, 4.4], [35.5, 4.8, 4.6], [90.1, 5.3, 4]],
+    ringGrooves: 4, step: [40.3, 3.4, 0.7],
+    bowl: { type: 'sphere', r: 30.9, depth: 25 },
+    drains: [[38, 10, 1.5, 18], [43, 10, 1.5, 0], [92.7, 10, 1.5, 18]],
+  },
+  k144: {
+    D: 114.3, H: 116.7, KH: 63.6, pin: 29.5,
+    grooves: [[12.7, 3.3, 4.6], [20.7, 3.3, 4.6], [28, 3.3, 4.6], [35.3, 5, 4.8], [88, 5.4, 4.2]],
+    ringGrooves: 4, step: [40.3, 3.9, 0.7],
+    bowl: { type: 'sphere', r: 33, depth: 25.5 },
+    drains: [[37.9, 12, 1.5, 15], [43.4, 12, 1.5, 0], [90.7, 12, 1.5, 15]],
   },
   "graphite-skirt": {
     D: 104, H: 112, KH: 68, pin: 38,

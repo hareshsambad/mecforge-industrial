@@ -12,7 +12,7 @@ body:has(.admin) { padding-bottom: 0; background: #fff; }
 
 /* login */
 .login { display: grid; grid-template-columns: 1.15fr 1fr; min-height: 100svh; }
-.login-side { display: grid; place-items: center; background: var(--blue); overflow: hidden; }
+.login-side { display: grid; place-items: center; background: var(--stage); overflow: hidden; }
 .login-piston { position: relative; width: min(82%, 78svh); aspect-ratio: 1; }
 .login-piston > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .login-piston canvas { opacity: 0; cursor: grab; }
@@ -20,22 +20,22 @@ body:has(.admin) { padding-bottom: 0; background: #fff; }
 .login-piston img.is-gone { opacity: 0; }
 .login-form { display: grid; align-content: center; gap: 1.1rem; width: 100%; max-width: 27rem; margin-inline: auto; padding: 2rem 1.5rem; transition: opacity .5s .35s; }
 .login.is-open .login-form { opacity: 0; }
-.login-logo { width: 170px; color: var(--blue); }
+.login-logo { width: 170px; color: var(--petrol); }
 .login-form h1 { margin-bottom: .75rem; font-size: 2.5rem; }
 .login-error { min-height: 1.5em; color: #b3260a; font-weight: 580; }
 .admin label { display: grid; gap: .35rem; font-weight: 580; }
 .admin :is(input:not([type="radio"]), select, textarea) { width: 100%; min-height: 48px; padding: .55rem .8rem; border: 1.5px solid #8b96a8; border-radius: 5px; background: #fff; font-size: 1rem; font-weight: 400; }
 .admin textarea { resize: vertical; line-height: 1.45; }
-.admin :is(input, select, textarea):focus { outline: 3px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+.admin :is(input, select, textarea):focus { outline: 3px solid var(--petrol); outline-offset: 0; border-color: var(--petrol); }
 .admin ::placeholder { color: #6d778c; }
 .pass { position: relative; }
 .pass input { padding-right: 4.5rem !important; }
-.pass button { position: absolute; right: 4px; top: 4px; bottom: 4px; padding: 0 .8rem; border: 0; border-radius: 3px; background: none; color: var(--blue); font-weight: 620; }
+.pass button { position: absolute; right: 4px; top: 4px; bottom: 4px; padding: 0 .8rem; border: 0; border-radius: 3px; background: none; color: var(--petrol); font-weight: 620; }
 
 /* list */
 .ahead { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--alu); }
 .ahead-in { display: flex; align-items: center; gap: .6rem; height: 72px; }
-.ahead-logo { width: 158px; margin-right: auto; color: var(--blue); }
+.ahead-logo { width: 158px; margin-right: auto; color: var(--petrol); }
 .clients { padding-block: clamp(1.75rem, 4vw, 3rem) 5rem; }
 .clients > h1 { margin-bottom: 1.5rem; font-size: clamp(1.9rem, 4vw, 3rem); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .9rem 1.5rem; }
@@ -57,7 +57,7 @@ body:has(.admin) { padding-bottom: 0; background: #fff; }
 .row-open { display: grid; justify-items: start; padding: 0; border: 0; background: none; text-align: left; }
 .row-open::after { content: ""; position: absolute; inset: 0; }
 .row-open:focus-visible { outline: none; }
-.row-open:focus-visible::after { outline: 3px solid var(--red); outline-offset: -3px; border-radius: 4px; }
+.row-open:focus-visible::after { outline: 3px solid var(--amber); outline-offset: -3px; border-radius: 4px; }
 .row-open b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 1.12rem; font-weight: 640; }
 .row-open span, .row-want span, .row time { color: var(--soft); }
 .row-want { display: flex; flex-wrap: wrap; gap: 0 .6rem; min-width: 0; }
@@ -97,7 +97,7 @@ body:has(.admin) { padding-bottom: 0; background: #fff; }
 .track-stops label:hover { text-decoration: underline; text-underline-offset: .25em; }
 .track-stops .is-on { color: var(--c); font-weight: 700; }
 .track-stops input { position: absolute; inset: -46px 0 0; width: 100%; height: calc(100% + 46px); margin: 0; opacity: 0; cursor: pointer; }
-.track-stops label:has(:focus-visible) { outline: 3px solid var(--blue); }
+.track-stops label:has(:focus-visible) { outline: 3px solid var(--petrol); }
 .client-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .client-fields .wide { grid-column: 1 / -1; }
 .client form > .client-foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: .6rem; margin-inline: 0; padding: .8rem clamp(1.1rem, 4vw, 2rem) calc(.8rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--alu); background: #fff; }

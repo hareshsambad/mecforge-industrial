@@ -23,7 +23,7 @@ export function OrderSize() {
         <output htmlFor="qty" className="order-n">{n(q)}</output>
         <input id="qty" type="range" min={0} max={sizes.length - 1} value={i} onChange={(e) => setI(+e.target.value)} aria-valuetext={`${n(q)} pistons`} style={{ "--p": `${(i / (sizes.length - 1)) * 100}%` } as React.CSSProperties} />
         <p className="order-say" aria-live="polite">{say}</p>
-        <Link className="btn btn-red" href={`/quote?quantity=${q}`}>Get a quote for {n(q)}</Link>
+        <Link className="btn btn-main" href={`/quote?quantity=${q}`}>Get a quote for {n(q)}</Link>
       </div>
       <div className="order-tray" aria-hidden="true">
         <div className="tray">{Array.from({ length: CELLS }, (_, k) => <i key={k} className={k < lit ? "on" : ""} />)}</div>

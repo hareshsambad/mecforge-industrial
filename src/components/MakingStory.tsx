@@ -27,7 +27,8 @@ export function MakingStory() {
     const items = [...el.querySelectorAll<HTMLElement>("li")];
     const run = () => {
       // a step is "at" its middle when its text reaches the reading line
-      const line = innerWidth < 860 ? innerHeight * 0.74 : innerHeight * 0.5;
+      const stage = el.firstElementChild!.getBoundingClientRect();
+      const line = innerWidth < 860 ? stage.height + 92 : innerHeight * 0.5;
       let t = 0;
       items.forEach((li, i) => {
         const r = li.getBoundingClientRect();

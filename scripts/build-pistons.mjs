@@ -15,7 +15,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 // Surface finish stored per vertex; the shader reads it.
 const TURNED = 0, CAST = 1, BORED = 2, MILLED = 3;
-const N = 144;
+const N = 180;
 
 const evaluator = new Evaluator();
 evaluator.useGroups = false;
@@ -134,6 +134,15 @@ function bowlProfile(b, H) {
     });
     return [...bottom, [r - 1.2, H - 1.2], [r, H]];
   }
+  if (b.type === "sphere") {
+    // turned dish: nearly a half ball, with a short straight wall at the rim
+    const wall = Math.min(3, d * 0.14), pts = [];
+    for (let i = 0; i <= 26; i++) {
+      const a = (i / 26) * (Math.PI / 2);
+      pts.push([(r - 0.3) * Math.sin(a), H - wall - (d - wall) * Math.cos(a)]);
+    }
+    return [...pts, [r, H - 0.7], [r + 0.7, H]];
+  }
   if (b.type === "round") {
     // hemispherical cup with a shallow cone in the middle
     const k = r * 0.42, floor = H - d;
@@ -159,7 +168,13 @@ function outer(s, { grooves = true, over = 0, bowl = true } = {}) {
     const all = [...(s.fine ?? []), ...s.grooves].sort((a, b) => a[0] - b[0]);
     for (const [t, h, d] of all) {
       const c = h > 1.5 ? 0.35 : 0.15;
-      p.push([R, s.H - t + c], [R - c, s.H - t], [R - d, s.H - t], [R - d, s.H - t - h], [R - c, s.H - t - h], [R, s.H - t - h - c]);
+      p.push([R, s.H - t + c], [R - c, s.H - t], [R - d, s.H - t], [R - d, s.H - t - h]);
+      if (s.step && Math.abs(s.step[0] - t - h) < 0.2) {
+        const [st, sh, sd] = s.step;
+        p.push([R - sd - 0.2, s.H - st], [R - sd, s.H - st - 0.2], [R - sd, s.H - st - sh], [R - 0.2, s.H - st - sh], [R, s.H - st - sh - 0.2]);
+        continue;
+      }
+      p.push([R - c, s.H - t - h], [R, s.H - t - h - c]);
       if (s.skirtChamfer && Math.abs(s.skirtChamfer[0] - t - h) < 0.2) {
         const [, ch, cd] = s.skirtChamfer;
         p.splice(-2, 2, [R - cd * 3, s.H - t - h], [R - cd * 2, s.H - t - h - 0.4], [R - cd, s.H - t - h - ch], [R, s.H - t - h - ch - 0.2]);
@@ -172,7 +187,7 @@ function outer(s, { grooves = true, over = 0, bowl = true } = {}) {
 
 function cavity(s) {
   const R = s.D / 2, wall = Math.max(4.4, s.D * 0.058);
-  const gTop = s.grooves[2], belt = s.H - gTop[0] - gTop[1];
+  const gTop = s.grooves[(s.ringGrooves ?? 3) - 1], belt = s.H - gTop[0] - gTop[1];
   const ri = R - wall, rt = R - gTop[2] - wall * 1.15;
   const bowlD = s.bowl.type === "flat" ? 0 : s.bowl.depth;
   const top = s.H - Math.max(bowlD + s.D * 0.075, s.D * 0.13);
@@ -221,25 +236,43 @@ function build(s, stage = "finished") {
   for (const [x, z, r, d] of s.valves ?? []) m = cut(m, extrude(circle(x, -z, r, 96), s.H - d, s.H + 5, MILLED, "y"));
 
   // oil drain holes, and the filed notches on the 76 mm piston
+  const hole = (deg, y, r, from, to, tilt = 0) => {
+    const g = new THREE.CylinderGeometry(r, r, to - from, 24).toNonIndexed();
+    g.applyMatrix4(new THREE.Matrix4().makeRotationZ(-Math.PI / 2 + tilt));
+    g.translate((from + to) / 2, y, 0);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationY((-deg * Math.PI) / 180));
+    const c = g.attributes.position.count;
+    return toBrush([...g.attributes.position.array], [...g.attributes.normal.array], new Array(c).fill(BORED));
+  };
+  if (s.drains) {
+    for (const [t, n, r, first] of s.drains) for (let i = 0; i < n; i++) {
+      const deg = first + (i / n) * 360;
+      // no hole where it would run into the pin boss
+      if (Math.abs(Math.sin((deg * Math.PI) / 180)) * R < s.pin * 0.62) continue;
+      m = cut(m, hole(deg, s.H - t, r, R - s.D * 0.17, R + 3));
+    }
+    return m;
+  }
   const oil = s.grooves[2], oy = s.H - oil[0] - oil[1] / 2;
-  const angles = s.drainNotch ? [38, 142, 218, 322] : [52, 78, 102, 128, 232, 258, 282, 308];
-  for (const deg of angles) {
-    const a = (deg * Math.PI) / 180;
-    const hole = (y, r, from, to, tilt = 0) => {
-      const g = new THREE.CylinderGeometry(r, r, to - from, 20).toNonIndexed();
-      g.applyMatrix4(new THREE.Matrix4().makeRotationZ(-Math.PI / 2 + tilt));
-      g.translate((from + to) / 2, y, 0);
-      g.applyMatrix4(new THREE.Matrix4().makeRotationY(-a));
-      const c = g.attributes.position.count;
-      return toBrush([...g.attributes.position.array], [...g.attributes.normal.array], new Array(c).fill(BORED));
-    };
-    m = cut(m, hole(oy - (s.drainNotch ? 0.9 : 0), s.drainNotch ? 1.25 : 1.1, R - s.D * 0.17, R + 3));
-    if (s.drainNotch) m = cut(m, hole(oy - 2.6, 1.7, R - 3.4, R + 4, -0.18));
+  for (const deg of s.drainNotch ? [38, 142, 218, 322] : [52, 78, 102, 128, 232, 258, 282, 308]) {
+    m = cut(m, hole(deg, oy - (s.drainNotch ? 0.9 : 0), s.drainNotch ? 1.25 : 1.1, R - s.D * 0.17, R + 3));
+    if (s.drainNotch) m = cut(m, hole(deg, oy - 2.6, 1.7, R - 3.4, R + 4, -0.18));
   }
   return m;
 }
 
-/** Weld, quantise and gzip. Layout: u32 header length, JSON header, then the arrays. */
+/** Store the change from the previous element, one byte-plane at a time. Gzip likes this far better. */
+function pack(a, stride, bytes) {
+  const n = a.length / stride, out = Buffer.alloc(a.length * bytes);
+  let at = 0;
+  for (let c = 0; c < stride; c++) for (let b = 0; b < bytes; b++) {
+    let prev = 0;
+    for (let i = 0; i < n; i++) { const v = a[i * stride + c]; out[at++] = ((v - prev) >> (8 * b)) & 255; prev = v; }
+  }
+  return out;
+}
+
+/** Weld, quantise, pack and gzip. Layout: u32 header length, JSON header, then index, position, normal, zone. */
 function write(name, brush, s) {
   const g = brush.geometry, P = g.attributes.position, Nn = g.attributes.normal, Z = g.attributes.zone;
   const count = g.index ? g.index.count : P.count;
@@ -269,8 +302,7 @@ function write(name, brush, s) {
   let hb = Buffer.from(JSON.stringify(head));
   hb = Buffer.concat([hb, Buffer.alloc((4 - (hb.length % 4)) % 4, 32)]);
   const len = Buffer.alloc(4); len.writeUInt32LE(hb.length);
-  const buf = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
-  const raw = Buffer.concat([len, hb, buf(new I(idx)), ...(I === Uint16Array && idx.length % 2 ? [Buffer.alloc(2)] : []), buf(new Int16Array(pos)), ...(pos.length % 2 ? [Buffer.alloc(2)] : []), buf(new Int8Array(nor)), buf(new Uint8Array(zone))]);
+  const raw = Buffer.concat([len, hb, pack(idx, 1, I.BYTES_PER_ELEMENT), pack(pos, 3, 2), pack(nor, 4, 1), pack(zone, 1, 1)]);
   const gz = zlib.gzipSync(raw, { level: 9 });
   fs.writeFileSync(path.join(OUT, `${name}.bin`), gz);
   console.log(name.padEnd(16), `${idx.length / 3} tris`, `${verts} verts`, `${(gz.length / 1024).toFixed(0)} KB`);

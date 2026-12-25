@@ -101,7 +101,7 @@ export function Clients({ onExpired }: { onExpired: () => void }) {
       <header className="ahead">
         <div className="awrap ahead-in">
           <Logo className="ahead-logo" />
-          <button className="btn btn-red" onClick={() => setOpen("add")}>Add client</button>
+          <button className="btn btn-main" onClick={() => setOpen("add")}>Add client</button>
           <button className="btn btn-line" onClick={async () => { await api("/auth/logout", "POST").catch(() => {}); onExpired(); }}>Log out</button>
         </div>
       </header>
@@ -126,7 +126,7 @@ export function Clients({ onExpired }: { onExpired: () => void }) {
         {list && list.leads.length === 0 && (
           <div className="empty">
             {filtered ? <><h2>No clients match this</h2><button className="btn btn-line" onClick={() => { setStatus("all"); setDay("all"); setTyped(""); setQ(""); }}>Show all clients</button></>
-              : <><h2>No clients yet</h2><p>When someone sends the quote form on the website, they appear here by themselves. If a client calls or writes first, add them yourself.</p><button className="btn btn-red" onClick={() => setOpen("add")}>Add client</button></>}
+              : <><h2>No clients yet</h2><p>When someone sends the quote form on the website, they appear here by themselves. If a client calls or writes first, add them yourself.</p><button className="btn btn-main" onClick={() => setOpen("add")}>Add client</button></>}
           </div>
         )}
 

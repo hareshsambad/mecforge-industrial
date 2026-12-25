@@ -14,21 +14,31 @@ export function loadModel(id: string): Promise<Loaded> {
   let hit = cache.get(id);
   if (!hit) {
     hit = (async () => {
-      const res = await fetch(`/models/${id}.bin`);
+      const res = await fetch(`/models/${id}.bin?v=2`);
       if (!res.ok || !res.body) throw new Error(`Model ${id} not found`);
       const raw = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
       const len = new DataView(raw).getUint32(0, true);
       const head: ModelHead = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, len)));
       let at = 4 + len;
-      const take = <T,>(C: { new (b: ArrayBuffer, o: number, n: number): T; BYTES_PER_ELEMENT: number }, n: number, align = 4) => {
-        const a = new C(raw, at, n);
-        at += Math.ceil((n * C.BYTES_PER_ELEMENT) / align) * align;
-        return a;
+      // undo pack() in scripts/build-pistons.mjs: byte planes of differences, one component at a time
+      const bytes = new Uint8Array(raw);
+      const take = <T extends Uint32Array | Uint16Array | Int16Array | Int8Array | Uint8Array>(out: T, stride = 1) => {
+        const n = out.length / stride, size = out.BYTES_PER_ELEMENT;
+        for (let c = 0; c < stride; c++) {
+          let v = 0;
+          for (let i = 0; i < n; i++) {
+            let d = 0;
+            for (let b = 0; b < size; b++) d |= bytes[at + b * n + i] << (8 * b);
+            out[i * stride + c] = v = v + d;
+          }
+          at += n * size;
+        }
+        return out;
       };
-      const index = head.wide ? take(Uint32Array, head.idx) : take(Uint16Array, head.idx);
-      const pos = take(Int16Array, head.verts * 3);
-      const nor = take(Int8Array, head.verts * 4);
-      const zone = take(Uint8Array, head.verts, 1);
+      const index = take(head.wide ? new Uint32Array(head.idx) : new Uint16Array(head.idx));
+      const pos = take(new Int16Array(head.verts * 3), 3);
+      const nor = take(new Int8Array(head.verts * 4), 4);
+      const zone = take(new Uint8Array(head.verts));
       const geometry = new THREE.BufferGeometry();
       geometry.setIndex(new THREE.BufferAttribute(index as Uint16Array, 1));
       geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -43,7 +53,7 @@ export function loadModel(id: string): Promise<Loaded> {
 }
 
 /** Aluminium with turned, cast, bored and milled finishes, plus the painted section cut. */
-class PistonMaterial extends THREE.MeshPhysicalMaterial {
+export class PistonMaterial extends THREE.MeshPhysicalMaterial {
   u = {
     uScale: { value: 1 },
     uCam: { value: new THREE.Vector3() },
@@ -55,6 +65,10 @@ class PistonMaterial extends THREE.MeshPhysicalMaterial {
     uSize: { value: new THREE.Vector2(38, 90) },
     uCoat: { value: new THREE.Vector3(0, 0, -1) },
     uPlain: { value: 0 },
+    /** 1 = fully lit, 0 = lights off */
+    uDim: { value: 1 },
+    /** Strength of a reflection in the floor; 0 for a real piston */
+    uMirror: { value: 0 },
   };
   constructor() {
     super({ color: 0xffffff, metalness: 1, roughness: 0.3, side: THREE.DoubleSide });
@@ -66,7 +80,7 @@ class PistonMaterial extends THREE.MeshPhysicalMaterial {
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = position * uScale; vNL = normal; vZone = zone;");
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", /* glsl */ `#include <common>
-          uniform vec3 uCam; uniform float uCut; uniform vec2 uY; uniform vec2 uX; uniform float uHeat; uniform float uCapHeat;
+          uniform vec3 uCam; uniform float uCut; uniform float uScale; uniform float uDim; uniform float uMirror; uniform vec2 uY; uniform vec2 uX; uniform float uHeat; uniform float uCapHeat;
           uniform vec2 uSize; uniform vec3 uCoat; uniform float uPlain; uniform mat3 normalMatrix;
           varying vec3 vL; varying vec3 vNL; varying float vZone;
           float h1(float n){ return fract(sin(n) * 43758.5453); }
@@ -76,15 +90,19 @@ class PistonMaterial extends THREE.MeshPhysicalMaterial {
             return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
                        mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
           vec3 molten(float n){ return mix(vec3(.93,.30,.07), vec3(1.,.66,.26), n); }
-          float wZone; float wCoat; float wFine;`)
+          float wZone; float wSkin; float wCoat; float wFine; float wCrown;`)
         .replace("#include <clipping_planes_fragment>", /* glsl */ `
           if (vL.x > uCut && vL.z > uCut) discard;
           if (vL.y < uY.x || vL.y > uY.y) discard;
           if (abs(vL.x) < uX.x || abs(vL.x) > uX.y) discard;
           wZone = floor(vZone + .5);
           float rr = length(vL.xz);
+          // the untouched outside of a raw casting: matt and light, unlike the dark hollow inside
+          wSkin = wZone > .5 && wZone < 1.5 && (rr > uSize.x - .6 || vL.y > uSize.y * .5 - .5) ? 1. : 0.;
           wCoat = step(uCoat.x, vL.y) * step(vL.y, uCoat.y) * step(abs(vL.x), uCoat.z) * step(uSize.x - .25, rr) * (wZone < .5 ? 1. : 0.);
-          bool flatFace = abs(vNL.y) > .75;
+          wCrown = wZone < .5 && rr < uSize.x * .84 ? 1. : 0.;
+          if (vNL.y > .9 && vL.y > uSize.y * .5 - .5) wCrown = 1.;
+          bool flatFace = wCrown > .5 || abs(vNL.y) > .75;
           float q = flatFace ? rr : vL.y;
           float fw = fwidth(q);
           wFine = (n1(q*7.) - .5) * (1. - smoothstep(.04, .22, fw)) + (n1(q*1.7) - .5) * .5 * (1. - smoothstep(.2, .9, fw));`)
@@ -92,22 +110,23 @@ class PistonMaterial extends THREE.MeshPhysicalMaterial {
           vec3 alu = vec3(.875,.885,.9);
           if (uPlain > .5) alu = vec3(.60,.62,.66);
           else if (wZone < .5) alu *= 1. + wFine * .09;
-          else if (wZone < 1.5) alu = vec3(.66,.67,.68) * (.92 + .16 * n3(vL * .7));
+          else if (wSkin > .5) alu = vec3(.70,.71,.72) * (.93 + .1 * n3(vL * .16) + .07 * n3(vL * 1.3));
+          else if (wZone < 1.5) alu = vec3(.36,.37,.385) * (.95 + .1 * n3(vL * .3));
           diffuseColor.rgb = mix(alu, vec3(.05,.053,.06), wCoat);`)
         .replace("#include <roughnessmap_fragment>", /* glsl */ `
           float roughnessFactor = .3;
           if (uPlain > .5) roughnessFactor = .2;
-          else if (wZone < .5) roughnessFactor = .33 + wFine * .07;
-          else if (wZone < 1.5) roughnessFactor = .62;
+          else if (wZone < .5) roughnessFactor = (wCrown > .5 ? .40 : .27) + wFine * .07;
+          else if (wZone < 1.5) roughnessFactor = wSkin > .5 ? .64 : .46;
           else if (wZone < 2.5) roughnessFactor = .24;
           else roughnessFactor = .36;
           roughnessFactor = mix(roughnessFactor, .5, wCoat);`)
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = mix(1., 0., wCoat);")
         .replace("#include <normal_fragment_maps>", /* glsl */ `#include <normal_fragment_maps>
           if (wZone > .5 && wZone < 1.5 && uPlain < .5) {
-            vec3 e = vec3(.35, 0., 0.); vec3 p = vL * .42; float n0 = n3(p);
+            vec3 e = vec3(.35, 0., 0.); vec3 p = vL * (wSkin > .5 ? .75 : .17); float n0 = n3(p);
             vec3 gr = vec3(n3(p+e.xyy)-n0, n3(p+e.yxy)-n0, n3(p+e.yyx)-n0);
-            normal = normalize(normal - (normalMatrix * gr) * .17 * (1. - smoothstep(.5, 1.6, length(fwidth(vL)))));
+            normal = normalize(normal - (normalMatrix * gr) * uScale * (wSkin > .5 ? .13 : .8) * (1. - smoothstep(.5, 1.6, length(fwidth(vL)))));
           }`)
         .replace("#include <lights_physical_fragment>", /* glsl */ `#include <lights_physical_fragment>
           {
@@ -116,7 +135,7 @@ class PistonMaterial extends THREE.MeshPhysicalMaterial {
             along = normalize(along + vec3(1e-4, 0., 0.));
             vec3 B = normalize(normalMatrix * along);
             B = normalize(B - normal * dot(B, normal));
-            float an = uPlain > .5 ? .3 : (wZone < .5 ? .5 : (wZone < 1.5 ? .0 : .5));
+            float an = uPlain > .5 ? .3 : (wZone < .5 ? (wCrown > .5 ? .42 : .5) : (wZone < 1.5 ? .0 : .45));
             an *= (1. - wCoat);
             material.anisotropy = an;
             material.anisotropyB = B;
@@ -128,14 +147,24 @@ class PistonMaterial extends THREE.MeshPhysicalMaterial {
             float ao = 1.; float R = uSize.x, hh = uSize.y * .5;
             if (uPlain < .5) {
               if (wZone < .5) {
-                if (rr > R * .84 && vL.y < hh - .9) ao = mix(1., .3, .62 * smoothstep(.06, .6, R - rr) + .38 * smoothstep(.8, 4., R - rr));
+                if (rr > R * .84 && vL.y < hh - .9) ao = mix(1., .13, .14 * smoothstep(.3, .5, R - rr) + .46 * smoothstep(.8, 1.6, R - rr) + .4 * smoothstep(1.4, 4., R - rr));
                 else if (vL.y > 0.) ao = mix(1., .66, smoothstep(0., 28., hh - vL.y));
-              } else if (wZone < 1.5) ao = rr > R + .5 || vL.y > hh ? 1. : mix(.95, .3, smoothstep(-hh, hh * .8, vL.y));
-              else if (wZone < 2.5) ao = mix(.95, .34, smoothstep(R * .95, R * .35, abs(vL.x)));
+              } else if (wZone < 1.5) ao = rr > R + .5 || vL.y > hh ? 1. : mix(.95, .3, smoothstep(-hh, hh * .4, vL.y));
+              else if (wZone < 2.5) ao = mix(.8, .2, smoothstep(R * .98, R * .45, abs(vL.x)));
             }
             // chamfers and groove edges catch the light
             if (wZone < .5 && uPlain < .5 && rr > R * .84) ao *= 1. + .5 * smoothstep(.25, .6, abs(vNL.y)) * (1. - smoothstep(.8, .97, abs(vNL.y)));
             outgoingLight *= ao;
+            // seen from straight above, turned metal shows a fan of light that stays put while the part turns
+            if (wZone < .5 && uPlain < .5 && rr < R * .84 + 9. * wCrown) {
+              vec2 out2 = normalize((normalMatrix * vec3(vL.x, 0., vL.z)).xy + 1e-5);
+              float fan = pow(abs(dot(out2, vec2(.82, .57))), 9.) + .45 * pow(abs(dot(out2, vec2(-.42, .91))), 22.);
+              outgoingLight *= 1. + smoothstep(.72, .98, abs(normalize((normalMatrix * vec3(0., 1., 0.))).z)) * (.22 + .85 * fan);
+            }
+            if (wZone > 2.5 && vL.y > 0.) outgoingLight *= 1. + .5 * smoothstep(.72, .98, abs(normal.z)) * (.8 + .3 * n3(vL * .5));
+            // a little more depth between light and dark, the way a camera sees bare metal
+            float lum = dot(outgoingLight, vec3(.3, .59, .11));
+            if (wCoat < .5) outgoingLight *= mix(wSkin > .5 ? .85 : .42, 1.06, smoothstep(.04, .72, lum));
           }
           #include <opaque_fragment>`)
         .replace("#include <dithering_fragment>", /* glsl */ `#include <dithering_fragment>
@@ -153,39 +182,107 @@ class PistonMaterial extends THREE.MeshPhysicalMaterial {
               float w = length(vec2(dFdx(p.y), dFdy(p.y))) + 1e-4;
               float l = abs(fract(u / 4.2) - .5) * 4.2;
               float line = (1. - smoothstep(.28, .28 + w * 1.6, l)) * (1. - smoothstep(.5, 1.4, w));
-              vec3 red = onX ? vec3(.80,.185,.075) : vec3(.90,.235,.10);
+              vec3 red = onX ? vec3(.80,.40,.06) : vec3(.94,.53,.10);
               gl_FragColor = vec4(mix(red, red * .66, line), 1.);
             } else {
               gl_FragColor = vec4(mix(vec3(.80,.82,.84), molten(.55 + .45 * glow), uCapHeat), 1.);
             }
-          }`);
+          }
+          gl_FragColor.rgb *= uDim;
+          if (uMirror > 0.) gl_FragColor.a = uMirror * pow(1. - clamp((vL.y / uSize.y + .5) / .5, 0., 1.), 1.7);`);
     };
     this.customProgramCacheKey = () => "piston";
   }
 }
 
-/** Photo-studio lighting: big soft boxes with dark gaps, which is what makes metal look like metal. */
-function studio(renderer: THREE.WebGLRenderer) {
+/** Photo-studio lighting. Metal only looks like metal when bright soft boxes sit next to darkness. */
+export function studio(renderer: THREE.WebGLRenderer) {
   const s = new THREE.Scene();
-  s.background = new THREE.Color(0.27, 0.285, 0.31);
-  const box = (x: number, y: number, z: number, w: number, h: number, i: number, tint = 0xffffff) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(i), side: THREE.DoubleSide }));
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    s.add(m);
-  };
-  box(-6, 1.5, 4, 3.4, 9, 1.75);
-  box(7, 1, 1.5, 2, 9, 1.9, 0xf2f6ff);
-  box(2.2, 1, 8, 1.1, 8, 1.0);
-  box(0, 8, 1.5, 9, 5, 1.35);
-  box(-3.4, .5, 6.6, .9, 8, .12);
-  box(4.6, .5, 5.2, 1.6, 8, .13);
-  box(0, 1, -8, 14, 5, .8, 0xdfe8ff);
-  box(0, -7, 2, 10, 6, 0.5, 0xe8eeff);
+  const room = new THREE.Mesh(new THREE.SphereGeometry(20, 64, 48), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: /* glsl */ `varying vec3 d;
+      float strip(float a, float c, float w, float f){ float x = abs(mod(a - c + 540., 360.) - 180.); return 1. - smoothstep(w, w + f, x); }
+      void main(){
+        vec3 n = normalize(d);
+        float az = degrees(atan(n.x, n.z)), el = degrees(asin(clamp(n.y, -1., 1.)));
+        float wall = smoothstep(-52., -18., el) * (1. - smoothstep(46., 66., el));
+        vec3 c = vec3(.050, .055, .064) + vec3(.09, .10, .115) * smoothstep(-10., 80., el);
+        c += vec3(.97, 1., 1.05) * 1.5 * strip(az, -62., 5., 16.) * wall;
+        c += vec3(1., .98, .95) * .62 * strip(az, -24., 2.5, 6.) * wall;
+        c += vec3(1., .95, .88) * .26 * strip(az, 8., 6., 14.) * wall;
+        c += vec3(1., .985, .96) * 1.75 * strip(az, 47., 3.5, 7.) * wall;
+        c += vec3(.93, .98, 1.08) * .62 * strip(az, 100., 12., 18.) * wall;
+        c += vec3(.90, .97, 1.08) * .34 * strip(az, 180., 46., 40.) * wall;
+        // overhead box, tilted to the back so the crown is lit from across it
+        vec3 top = normalize(vec3(-.22, 1., -.42));
+        c += vec3(1., .995, .98) * .78 * smoothstep(.62, .97, dot(n, top));
+        // a second one in front, so the crown still has shape when seen from straight above
+        c += vec3(.98, 1., 1.03) * .85 * smoothstep(.72, .97, dot(n, normalize(vec3(-.55, .5, .7))));
+        c += vec3(.10, .104, .112) * smoothstep(-15., -75., el);
+        gl_FragColor = vec4(c, 1.);
+      }`,
+  }));
+  s.add(room);
   const pm = new THREE.PMREMGenerator(renderer);
-  const rt = pm.fromScene(s, 0.015, 0.1, 60);
+  const rt = pm.fromScene(s, 0.008, 0.1, 60);
   pm.dispose();
+  room.geometry.dispose();
+  room.material.dispose();
   return rt;
+}
+
+/** Set the size, scale and coating of a material from a model header. */
+export function fitMaterial(m: PistonMaterial, h: ModelHead) {
+  m.u.uScale.value = h.scale;
+  m.u.uSize.value.set(h.D / 2, h.H);
+  if (h.coat) m.u.uCoat.value.set(h.H / 2 - h.coat.to, h.H / 2 - h.coat.from, h.coat.x);
+  return m;
+}
+
+/** What a polished floor adds under a standing piston: its reflection and a soft contact shadow. */
+export class Floor {
+  mat: PistonMaterial;
+  private depth: PistonMaterial;
+  private shade: THREE.ShaderMaterial;
+  group = new THREE.Group();
+  constructor(geometry: THREE.BufferGeometry, private head: ModelHead, private strength: number, shadow: number) {
+    const m = (this.mat = fitMaterial(new PistonMaterial(), head));
+    m.transparent = true;
+    m.forceSinglePass = true;
+    // the first pass only fills the depth buffer, so the inside never shows through the reflection
+    const d = (this.depth = fitMaterial(new PistonMaterial(), head));
+    d.colorWrite = false;
+    for (const [mat, order] of [[d, -3], [m, -1]] as const) {
+      const mesh = new THREE.Mesh(geometry, mat);
+      mesh.scale.set(head.scale, -head.scale, head.scale);
+      mesh.position.y = -head.H;
+      mesh.renderOrder = order;
+      mesh.frustumCulled = false;
+      this.group.add(mesh);
+    }
+    this.shade = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { r: { value: head.D / 2 }, k: { value: shadow } },
+      vertexShader: "varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: "varying vec2 p; uniform float r; uniform float k; void main(){ float d = length(p) - r; gl_FragColor = vec4(0., .01, .015, k * (d < 0. ? 1. : exp(-d / 5.) * .62 + exp(-d / 19.) * .38) * smoothstep(r * .95, r * .3, d)); }",
+    });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(head.D * 2, head.D * 2), this.shade);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = -head.H / 2 - 0.1;
+    this.group.add(plane);
+  }
+  /** cam is the camera in the piston's own space (mm, centred). */
+  update(cam: THREE.Vector3, cut: number, dim: number, show: number) {
+    this.group.visible = show > 0.01 && cam.y > -this.head.H / 2;
+    for (const m of [this.mat, this.depth]) {
+      m.u.uCam.value.set(cam.x, -this.head.H - cam.y, cam.z);
+      m.u.uCut.value = cut;
+      m.u.uDim.value = dim;
+    }
+    this.mat.u.uMirror.value = this.strength * show;
+  }
+  dispose() { this.mat.dispose(); this.depth.dispose(); this.shade.dispose(); }
 }
 
 const rad = THREE.MathUtils.degToRad;
@@ -200,7 +297,11 @@ export const VIEWS = {
 export type ViewName = keyof typeof VIEWS;
 
 type State = { yaw: number; pitch: number; zoom: number; cut: number; parts: number };
-export type StageOptions = { framing?: "fit" | "shelf"; drag?: "both" | "x" | "none"; spin?: number; onDrag?: () => void };
+export type StageOptions = {
+  framing?: "fit" | "shelf"; drag?: "both" | "x" | "none"; spin?: number; onDrag?: () => void;
+  /** Reflection and contact shadow strength, for a piston standing on something */
+  floor?: { mirror: number; shadow: number };
+};
 
 export class PistonStage {
   renderer: THREE.WebGLRenderer;
@@ -215,6 +316,7 @@ export class PistonStage {
   onFrame?: (dt: number) => void;
   private mats: PistonMaterial[] = [];
   private body?: THREE.Mesh;
+  private floor?: Floor;
   private ringMeshes: { m: THREE.Mesh; y: number; lift: number }[] = [];
   private pinMeshes: { m: THREE.Mesh; x: number; out: number }[] = [];
   private raf = 0;
@@ -258,14 +360,17 @@ export class PistonStage {
     this.pinMeshes = [];
     this.head = head;
     this.body = this.add(geometry, head);
+    this.floor?.dispose();
+    this.floor = undefined;
+    if (this.opt.floor) {
+      this.floor = new Floor(geometry, head, this.opt.floor.mirror, this.opt.floor.shadow);
+      this.group.add(this.floor.group);
+    }
     this.invalidate();
   }
 
   add(geometry: THREE.BufferGeometry, head: ModelHead) {
-    const mat = this.material();
-    mat.u.uScale.value = head.scale;
-    mat.u.uSize.value.set(head.D / 2, head.H);
-    if (head.coat) mat.u.uCoat.value.set(head.H / 2 - head.coat.to, head.H / 2 - head.coat.from, head.coat.x);
+    const mat = fitMaterial(this.material(), head);
     const m = new THREE.Mesh(geometry, mat);
     m.scale.setScalar(head.scale);
     m.frustumCulled = false;
@@ -401,8 +506,8 @@ export class PistonStage {
     if (this.opt.framing === "shelf") {
       // part-way to true relative scale, always standing on the same line
       const tall = h.H * Math.cos(POSE.pitch) + h.D * Math.sin(POSE.pitch);
-      span = 172 * Math.pow(tall / 150, 0.5);
-      cy = span * 0.43 - tall / 2;
+      span = 184 * Math.pow(tall / 150, 0.5);
+      cy = span * 0.375 - tall / 2;
       if (a < 1) span /= a;
     } else {
       const r = Math.hypot(R, h.H / 2) * (1 + p * 0.72);
@@ -417,6 +522,7 @@ export class PistonStage {
     const cam = this.group.worldToLocal(this.camera.position.clone());
     const cut = now.cut < 0.002 ? 999 : THREE.MathUtils.lerp(R + 1, 0, now.cut);
     for (const m of this.mats) { m.u.uCam.value.copy(cam); m.u.uCut.value = cut; }
+    this.floor?.update(cam, cut, 1, THREE.MathUtils.smoothstep(now.pitch, 0.02, 0.2) * (1 - THREE.MathUtils.smoothstep(now.pitch, 0.9, 1.35)) * (1 - p));
     for (const q of this.pinMeshes) (q.m.material as PistonMaterial).u.uCut.value = 999;
     this.renderer.render(this.scene, this.camera);
   }
@@ -472,4 +578,3 @@ export class PistonStage {
     this.renderer.forceContextLoss();
   }
 }
-export type { PistonMaterial };

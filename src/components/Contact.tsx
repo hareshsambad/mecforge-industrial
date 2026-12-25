@@ -29,7 +29,7 @@ export function ContactBand() {
             <div><dt>A drawing</dt><dd>Send a PDF, CAD file or a clear photo. We make the piston to it.</dd></div>
             <div><dt>A sample piston</dt><dd>Send us one. We measure it and make yours to match.</dd></div>
           </dl>
-          <Link className="btn btn-red btn-big" href="/quote">Get a quote</Link>
+          <Link className="btn btn-main btn-big" href="/quote">Get a quote</Link>
         </div>
         <ContactCard />
       </div>

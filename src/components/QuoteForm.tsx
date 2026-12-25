@@ -65,7 +65,7 @@ export function QuoteForm({ panelReady }: { panelReady: boolean }) {
       <div className="form-done" role="status" ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
         <h2>We have it.</h2>
         <p>{site.contact.person} will read your enquiry and reply to you directly. If you have a drawing or photos, send them on WhatsApp.</p>
-        <a className="btn btn-red btn-big" href={whatsappLink(`Hello ${site.contact.person}, I just sent an enquiry on your website. Here is my drawing.`)} target="_blank" rel="noopener"><WhatsApp />Send a drawing</a>
+        <a className="btn btn-main btn-big" href={whatsappLink(`Hello ${site.contact.person}, I just sent an enquiry on your website. Here is my drawing.`)} target="_blank" rel="noopener"><WhatsApp />Send a drawing</a>
       </div>
     );
   }
@@ -115,11 +115,11 @@ export function QuoteForm({ panelReady }: { panelReady: boolean }) {
       <div className="form-send">
         {panelReady ? (
           <>
-            <button type="submit" className="btn btn-red btn-big" disabled={state === "sending"}>{state === "sending" ? "Sending" : "Send enquiry"}</button>
+            <button type="submit" className="btn btn-main btn-big" disabled={state === "sending"}>{state === "sending" ? "Sending" : "Send enquiry"}</button>
             <button type="button" className="btn btn-line btn-big" onClick={byWhatsApp}><WhatsApp />Send on WhatsApp</button>
           </>
         ) : (
-          <button type="submit" className="btn btn-red btn-big"><WhatsApp />Send on WhatsApp</button>
+          <button type="submit" className="btn btn-main btn-big"><WhatsApp />Send on WhatsApp</button>
         )}
         <p className="form-note" role="status">
           {state === "failed" ? "That did not go through. Please use the WhatsApp button, or call us."

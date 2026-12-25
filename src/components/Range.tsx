@@ -1,15 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { pistons } from "@/data/pistons";
+import { useCallback, useEffect, useRef } from "react";
+import type { Piston } from "@/data/pistons";
 import type { PistonStage } from "@/lib/piston3d";
+import { Drawing } from "./Drawing";
 
-const filters = [["all", "All pistons"], ["diesel", "Diesel engines"], ["oil", "Oil engines"]] as const;
 const POSE = { yaw: (-56 * Math.PI) / 180, pitch: (24 * Math.PI) / 180 };
 
-/** The whole range on one shelf. One 3D canvas moves to whichever piston is being looked at. */
-export function Range({ filter = false }: { filter?: boolean }) {
-  const [show, setShow] = useState<(typeof filters)[number][0]>("all");
+/** A group of pistons. One 3D canvas moves to whichever piston is being looked at. */
+export function Range({ items, small = false, own = false }: { items: Piston[]; small?: boolean; own?: boolean }) {
   const list = useRef<HTMLUListElement>(null);
   const stage = useRef<PistonStage | null>(null);
   const active = useRef<HTMLElement | null>(null);
@@ -35,7 +34,7 @@ export function Range({ filter = false }: { filter?: boolean }) {
         const c = document.createElement("canvas");
         c.setAttribute("aria-hidden", "true");
         shot.append(c);
-        stage.current = new PistonStage(c, { framing: "shelf", drag: "none" });
+        stage.current = new PistonStage(c, { framing: "shelf", drag: "none", floor: { mirror: 0.26, shadow: 0.5 } });
       }
       const s = stage.current;
       s.spin = 0;
@@ -73,20 +72,13 @@ export function Range({ filter = false }: { filter?: boolean }) {
     addEventListener("scroll", pick, { passive: true });
     pick();
     return () => { removeEventListener("scroll", pick); clearTimeout(timer); };
-  }, [enter, leave, show]);
+  }, [enter, leave]);
 
   useEffect(() => () => { stage.current?.dispose(); stage.current = null; }, []);
 
-  const items = pistons.filter((p) => show === "all" || p.engine === show);
   return (
-    <>
-      {filter && (
-        <div className="filters" role="group" aria-label="Show pistons for">
-          {filters.map(([k, label]) => <button key={k} className="chip" aria-pressed={show === k} onClick={() => { leave(); setShow(k); }}>{label}</button>)}
-        </div>
-      )}
-      <ul className="range" ref={list}>
-        {items.map((p, i) => (
+      <ul className={small ? "range range-small" : "range"} ref={list}>
+        {items.map((p) => (
           <li key={p.slug}>
             <Link
               href={`/pistons/${p.slug}`}
@@ -102,14 +94,22 @@ export function Range({ filter = false }: { filter?: boolean }) {
             >
               <span className="shot" data-model={p.model}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/pistons/${p.model}.webp`} width={640} height={640} alt="" loading={i < 4 && filter ? "eager" : "lazy"} />
+                <img src={`/pistons/${p.model}.webp`} width={640} height={640} alt="" loading="lazy" />
               </span>
               <span className="item-name">{p.name}</span>
               <span className="item-short">{p.short}</span>
             </Link>
           </li>
         ))}
+        {own && (
+          <li>
+            <Link href="/quote" className="item item-own">
+              <span className="shot shot-own"><Drawing /></span>
+              <span className="item-name">Your size</span>
+              <span className="item-short">Send a drawing or a sample</span>
+            </Link>
+          </li>
+        )}
       </ul>
-    </>
   );
 }

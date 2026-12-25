@@ -30,8 +30,8 @@ export function Header() {
             <Link key={href} href={href} aria-current={path.startsWith(href) ? "page" : undefined} onClick={() => setOpen(false)}>{label}</Link>
           ))}
         </nav>
-        <a className="btn btn-line head-wa" href={whatsappLink()} target="_blank" rel="noopener"><WhatsApp />WhatsApp</a>
-        <Link className="btn btn-red head-quote" href="/quote">Get a quote</Link>
+        <a className="btn btn-ghost head-wa" href={whatsappLink()} target="_blank" rel="noopener"><WhatsApp />WhatsApp</a>
+        <Link className="btn btn-main head-quote" href="/quote">Get a quote</Link>
         <button className="burger" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}</button>
       </div>
     </header>

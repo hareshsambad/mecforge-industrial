@@ -5,7 +5,7 @@ import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font", display: "swap" });
 
-export const viewport: Viewport = { themeColor: "#17338f" };
+export const viewport: Viewport = { themeColor: "#0b2229" };
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: "Kriston | Aluminium piston manufacturer in India", template: "%s | Kriston" },

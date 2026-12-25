@@ -2,10 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { ContactBand } from "@/components/Contact";
 import { WhatsApp } from "@/components/Icons";
+import { HeroLineup } from "@/components/HeroLineup";
 import { MakingStory } from "@/components/MakingStory";
 import { OrderSize } from "@/components/OrderSize";
-import { PistonViewer } from "@/components/PistonViewer";
 import { Range } from "@/components/Range";
+import { pistons, regular } from "@/data/pistons";
 import { capacityText, site, whatsappLink } from "@/data/site";
 
 export default function Home() {
@@ -13,16 +14,16 @@ export default function Home() {
     <>
       <section className="hero">
         <div className="wrap hero-in">
+          <h1><span>We make pistons. </span><span>Tell us your size.</span></h1>
           <div className="hero-text">
-            <h1><span>We make pistons. </span><span>Tell us your size.</span></h1>
             <p>Aluminium pistons for diesel and oil engines, cast and CNC machined in our own workshop in India.</p>
             <div className="btns">
-              <Link className="btn btn-red btn-big" href="/quote">Get a quote</Link>
+              <Link className="btn btn-main btn-big" href="/quote">Get a quote</Link>
               <a className="btn btn-ghost btn-big" href={whatsappLink()} target="_blank" rel="noopener"><WhatsApp />WhatsApp us</a>
             </div>
           </div>
-          <PistonViewer model="k76" name="Kriston 76 mm piston" mode="hero" />
         </div>
+        <HeroLineup />
         <ul className="wrap facts">
           <li><b>{site.years} years</b> making pistons</li>
           <li><b>Casting and CNC</b> under one roof</li>
@@ -34,28 +35,37 @@ export default function Home() {
       <section className="sec sec-alu" id="range">
         <div className="wrap">
           <div className="sec-head">
-            <h2>Our pistons</h2>
-            <p><span className="for-mouse">Move over a piston to turn it. </span>Open one to see it from every side and cut it in half.</p>
+            <h2>Sizes we make every month</h2>
+            <p><span className="for-mouse">Move over a piston to turn it. </span>Open one to see it from every side and cut it open.</p>
           </div>
-          <Range />
-          <p className="range-more">Need a different piston? <Link href="/quote">Send a drawing or a sample</Link> and we will make it.</p>
+          <Range items={regular} own />
+          <h3 className="range-also">Other types we make, in the size you need</h3>
+          <Range items={pistons.filter((p) => !p.regular)} small />
         </div>
       </section>
 
-      <section className="sec" id="making">
+      <section className="sec sec-dark" id="making">
         <div className="wrap">
           <div className="sec-head"><h2>From metal to finished piston</h2><p>Five steps, all in our own workshop.</p></div>
           <MakingStory />
         </div>
       </section>
 
-      <section className="proof">
-        <div className="proof-photo"><Image src="/photos/workshop-76-front.webp" alt="Finished 76 mm aluminium piston in the workshop with a lathe behind it" fill sizes="(max-width: 860px) 100vw, 50vw" /></div>
-        <div className="proof-text">
-          <h2>And here is the real one.</h2>
-          <p>The same 76 mm piston, photographed in our workshop with the lathe behind it. No studio, no stock photo.</p>
-          <p>Kriston is the export name of {site.company}. We have been making pistons for {site.years} years.</p>
-          <Link className="link" href="/about">More about us</Link>
+      <section className="sec">
+        <div className="wrap">
+          <div className="sec-head">
+            <h2>The real ones, on our bench</h2>
+            <p>No studio and no stock photos. The 3D pistons on this site were measured from pictures like these.</p>
+          </div>
+          <ul className="bench">
+            {([["80", "crown", "80mm-piston", "80 mm"], ["102", "front", "102mm-piston", "102 mm"], ["87-5", "angle", "87-5mm-piston", "87.5 mm"], ["144-3", "front", "144-3mm-di-piston", "144.3 mm DI"]] as const).map(([id, view, slug, label]) => (
+              <li key={id}><Link href={`/pistons/${slug}`}>
+                <Image src={`/photos/${id}-${view}.webp`} alt={`${label} aluminium piston photographed in the workshop`} width={960} height={1200} sizes="(max-width: 860px) 50vw, 25vw" />
+                <span>{label}</span>
+              </Link></li>
+            ))}
+          </ul>
+          <p className="bench-more">Kriston is the export name of {site.company}. We have been making pistons for {site.years} years. <Link href="/about">More about us</Link></p>
         </div>
       </section>
 

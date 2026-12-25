@@ -15,16 +15,18 @@ Open `src/data/site.ts`.
 
 Open `src/data/pistons.ts`. Each piston has a name, a short line, a description and a list of specs. Change the text and save.
 
+A piston with a `regular` size stands in the line-up at the top of the home page and under "Sizes we make every month". The others are listed as types made to order.
+
 ### Add a new piston
 
 1. Add its measurements to `scripts/piston-specs.mjs`. Copy the closest existing piston and change the numbers.
 2. Run `npm run models -- your-name`. This makes the 3D file.
 3. Run `npm run dev`, and in a second window `npm run stills -- your-name`. This makes the pictures.
-4. Copy an entry in `src/data/pistons.ts` and set `model` to `your-name`.
+4. Copy an entry in `src/data/pistons.ts` and set `model` to `your-name`. For a size made every month, set `regular` too, then run `npm run stills` once more so the line-up picture matches.
 
 ### Make a 3D piston exact
 
-`k76` follows the workshop photos of the 76 mm piston. The others follow product photos, so their proportions are close but not exact. With real drawings, put the true sizes in `scripts/piston-specs.mjs` and repeat steps 2 and 3.
+The 76, 80, 85, 87.5, 102 and 144.3 mm pistons were measured from workshop photos, so heights and groove positions can be a millimetre or two out. The 95 mm piston is the 102 mm design made smaller, because its photo folder held the 102 mm photos. The 144.3 mm piston measured close to 114.3 mm in its photos and is drawn at that size; check the label. The other types follow product photos. With real drawings, put the true sizes in `scripts/piston-specs.mjs` and repeat steps 2 and 3.
 
 ### Add real photos
 

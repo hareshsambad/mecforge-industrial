@@ -14,6 +14,8 @@ npm run build
 | `src/data/pistons.ts` | The piston range |
 | `scripts/piston-specs.mjs` | Dimensions of each 3D piston, in mm |
 | `src/lib/piston3d.ts` | 3D viewer: metal finish, cut-away, drag |
+| `src/lib/lineup3d.ts` | The row of regular pistons on the home page |
+| `src/app/globals.css` | Colours (at the top of the file) and layout |
 | `src/app/admin/` | Client panel for enquiries and orders |
 | `backend/` | NestJS API and Postgres for the panel |
 | `src/components/Making.tsx` | The "metal to finished piston" scroll scene |
